@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Walkory — Support</title>
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+
+<body>
+  <nav><a href="#en" lang="en">English</a> · <a href="#ru" lang="ru">Русский</a></nav>
+
+  <article id="en" lang="en">
+    <h1>Walkory Support</h1>
+    <p>Walkory records your walks on iPhone: the route on the map, distance, time, steps and photos, and saves them
+      to Apple Health.</p>
+    <p><b>Contact:</b> <a href="https://github.com/MICHAel-plstv/iwashere/issues">open an issue on GitHub</a> —
+      describe what happened, your iPhone model and iOS version.</p>
+
+    <h2>Questions</h2>
+    <h3>The route is not drawn</h3>
+    <p>Check <b>Settings → Walkory → Location</b>: “While Using the App” and <b>Precise Location</b> on. Without
+      precise location GPS is too rough and points are skipped. Under a roof or among tall buildings the app may show
+      “Weak GPS” for a while.</p>
+    <h3>Recording stops when the screen is locked</h3>
+    <p>Start the walk with ▶ while the app is open: then iOS keeps recording in the background and shows a location
+      indicator next to the clock.</p>
+    <h3>Steps stay at zero</h3>
+    <p>Turn on <b>Settings → Privacy &amp; Security → Motion &amp; Fitness → Walkory</b>.</p>
+    <h3>Walks don't appear in Health</h3>
+    <p>Open <b>Health → profile picture → Apps → Walkory</b> and turn on all categories.</p>
+    <h3>How do I share a walk?</h3>
+    <p>Open it from the Journal and tap ⬆. To add a link that opens the route and photos in any browser, sign in with
+      the 👤 button.</p>
+    <h3>How do I delete my data?</h3>
+    <p>Swipe a walk left in the Journal to delete it. <b>👤 → Delete account</b> deletes the account and everything you
+      shared. Deleting the app deletes all walks on the phone. See the <a href="privacy.html">Privacy Policy</a>.</p>
+  </article>
+
+  <article id="ru" lang="ru">
+    <h1>Поддержка Walkory</h1>
+    <p>Walkory записывает прогулки на iPhone: маршрут на карте, расстояние, время, шаги и фото, и сохраняет их в Apple
+      Health.</p>
+    <p><b>Связь:</b> <a href="https://github.com/MICHAel-plstv/iwashere/issues">создайте issue на GitHub</a> —
+      опишите, что случилось, модель iPhone и версию iOS.</p>
+
+    <h2>Вопросы</h2>
+    <h3>Маршрут не рисуется</h3>
+    <p>Проверьте <b>Settings → Walkory → Location</b>: «While Using the App» и включена <b>Precise Location</b>. Без
+      точной геопозиции GPS слишком грубый, и точки отбрасываются. Под крышей и между высокими домами приложение может
+      какое-то время показывать «Слабый GPS».</p>
+    <h3>Запись останавливается, когда экран заблокирован</h3>
+    <p>Начинайте прогулку кнопкой ▶ в открытом приложении: тогда iOS продолжает запись в фоне и показывает значок
+      геолокации у часов.</p>
+    <h3>Шаги остаются нулём</h3>
+    <p>Включите <b>Settings → Privacy &amp; Security → Motion &amp; Fitness → Walkory</b>.</p>
+    <h3>Прогулок нет в Health</h3>
+    <p>Откройте <b>Health → фото профиля → Apps → Walkory</b> и включите все категории.</p>
+    <h3>Как поделиться прогулкой?</h3>
+    <p>Откройте её из «Дневника» и нажмите ⬆. Чтобы в подписи была ссылка, по которой маршрут и фото открываются в
+      любом браузере, войдите кнопкой 👤.</p>
+    <h3>Как удалить свои данные?</h3>
+    <p>Прогулку — свайпом влево в «Дневнике». <b>👤 → Удалить аккаунт</b> удаляет аккаунт и всё, чем вы делились.
+      Удаление приложения стирает все прогулки на телефоне. Подробнее — в <a href="privacy.html#ru">политике
+        конфиденциальности</a>.</p>
+  </article>
+
+  <script>
+    if (!location.hash && navigator.language.startsWith('ru')) location.hash = 'ru';
+  </script>
+</body>
+
+</html>

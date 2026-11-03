@@ -1,0 +1,67 @@
+:root {
+  --text: #1c1c1e;
+  --muted: #6c6c70;
+  --accent: #6b4fd8;
+  --bg: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f2f2f7;
+    --muted: #a1a1a6;
+    --accent: #9d86ff;
+    --bg: #000;
+  }
+}
+
+body {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) 16px 48px;
+  font: 17px/1.5 -apple-system, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+a {
+  color: var(--accent);
+}
+
+nav {
+  text-align: right;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 16px 0 4px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+}
+
+h3 {
+  margin: 20px 0 4px;
+  font-size: 17px;
+}
+
+li {
+  margin-bottom: 8px;
+}
+
+.muted {
+  margin-top: 0;
+  color: var(--muted);
+}
+
+article {
+  display: none;
+}
+
+article:target,
+body:not(:has(article:target)) article:first-of-type {
+  display: block;
+}
