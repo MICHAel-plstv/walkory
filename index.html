@@ -26,30 +26,120 @@
       inset: 0;
     }
 
-    .card {
+    .card, #fit {
       position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      left: 12px;
-      right: 12px;
       z-index: 1000;
-      padding: 12px 16px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.95);
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+      border: 1px solid #fff8;
+      background: #ffffffeb;
+      color: #12261d;
+      box-shadow: 0 2px 12px #101b2533;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+
+    .card {
+      bottom: calc(26px + env(safe-area-inset-bottom));
+      left: 16px;
+      right: 16px;
+      max-width: 440px;
+      margin: auto;
+      padding: 14px 12px 16px;
+      border-radius: 26px;
     }
 
     h1 {
-      margin: 0;
-      font-size: 20px;
+      margin: 0 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 16px;
+    }
+
+    #day {
+      float: right;
+      margin: 2px 4px 0 8px;
+      font-size: 13px;
+      opacity: 0.78;
     }
 
     #stats {
-      margin: 4px 0 0;
-      color: #3c3c43;
+      margin: 12px 0 0;
+      text-align: center;
       font-variant-numeric: tabular-nums;
     }
 
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1fr;
+      gap: 2px;
+    }
+
+    .metrics span { font-size: clamp(18px, 5.7vw, 28px); font-weight: 600; }
+    .metrics small { display: block; opacity: 0.72; font: 13px/18px -apple-system, system-ui, sans-serif; }
+
+    #fit {
+      top: max(14px, env(safe-area-inset-top));
+      right: 16px;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: 50%;
+      color: #17785f;
+      cursor: pointer;
+    }
+
+    #fit svg { vertical-align: middle; }
+    .leaflet-bottom { bottom: env(safe-area-inset-bottom); }
+    .leaflet-tile-pane { filter: saturate(0.65); }
+
+    @media (prefers-color-scheme: dark) {
+      #map { background: #394878; }
+      .leaflet-tile-pane {
+        filter: invert(1) hue-rotate(180deg) saturate(0.4) brightness(1.12) contrast(0.88);
+        opacity: 0.73;
+      }
+      .card, #fit { color: white; background: #262d40ed; border-color: #ffffff24; }
+      #fit { color: #6fd3b0; }
+      #map .leaflet-control-attribution { background: #1b2134ca; color: #fff; }
+      #map .leaflet-control-attribution a { color: #b4dff2; }
+    }
+
+    .endpoint {
+      display: grid;
+      place-items: center;
+      grid-template-columns: 100%;
+    }
+
+    .badge {
+      display: flex;
+      width: max-content;
+      border: 2px solid white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px #0006;
+    }
+
+    .badge span {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      min-width: 28px;
+      height: 28px;
+      font: 600 13px -apple-system, system-ui, sans-serif;
+      white-space: nowrap;
+      background: #12261d;
+      color: white;
+    }
+
+    .badge .start { background: #6fd3b0; color: #12261d; }
+    .badge b { font-weight: 600; }
+    .badge.expanded { flex-direction: column; }
+    .badge.expanded span { padding: 0 10px; }
+    .direction { pointer-events: none; }
+    .direction img { display: block; width: 8px; height: 8px; }
     .thumb img {
+      display: block;
       width: 44px;
       height: 44px;
       object-fit: cover;
@@ -89,7 +179,14 @@
 
 <body>
   <div id="map"></div>
+  <button type="button" id="fit" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+      <circle cx="12" cy="12" r="2" />
+    </svg>
+  </button>
   <div class="card">
+    <span id="day"></span>
     <h1>Walkory</h1>
     <p id="stats"></p>
   </div>
@@ -112,7 +209,7 @@
       if (!document.fullscreenElement) viewer.hidden = true;
     };
 
-    const map = L.map('map', { zoomControl: false });
+    const map = L.map('map', { zoomControl: false, zoomSnap: 0.25 });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -146,8 +243,6 @@
     const ROUTE_STEP_M = 5;
     const ROUTE_GAP_M = 40;
     const ROUTE_SMOOTH_STEPS = 3;
-    const ROUTE_FADE_STEPS = 16;
-    const ROUTE_FADE_WHITE = 0.6;
 
     const meters = (a, b) => L.latLng(a).distanceTo(b);
     const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -172,62 +267,195 @@
         return [0, 1].map((axis) => window.reduce((sum, p) => sum + p[axis], 0) / window.length);
       });
 
-    const routeLines = (route) => {
+    const routeLines = (route, breaks) => {
       const parts = [];
       route.forEach((point, i) => {
-        if (i === 0 || meters(route[i - 1], point) > ROUTE_GAP_M) parts.push([]);
+        if (i === 0 || breaks.has(i) || meters(route[i - 1], point) > ROUTE_GAP_M) parts.push([]);
         parts[parts.length - 1].push(point);
       });
-      return {
-        lines: parts.map((part) => smooth(resample(part))),
-        gaps: parts.slice(1).map((part, i) => [parts[i][parts[i].length - 1], part[0]]),
-      };
+      return parts.map((part) => smooth(resample(part)));
     };
 
-    const whiten = (hex, share) =>
-      '#' +
-      [1, 3, 5]
-        .map((i) => parseInt(hex.slice(i, i + 2), 16))
-        .map((c) => Math.round(c + (255 - c) * share).toString(16).padStart(2, '0'))
-        .join('');
+    const startLabel = ru ? 'Старт' : 'Start';
+    const finishLabel = ru ? 'Финиш' : 'Finish';
+    const fit = document.getElementById('fit');
+    fit.title = ru ? 'Показать весь маршрут' : 'Show full route';
+    fit.setAttribute('aria-label', fit.title);
 
-    const routeGradient = (color, count) =>
-      Array.from({ length: count }, (_, i) => {
-        const step = Math.round((i / Math.max(count - 1, 1)) * (ROUTE_FADE_STEPS - 1));
-        return whiten(color, ROUTE_FADE_WHITE * (1 - step / (ROUTE_FADE_STEPS - 1)));
-      });
+    const showStats = (data) => {
+      const parts = (data.stats ?? '').split(' · ');
+      if (parts.length !== 4 || !parts[1].includes(' ')) {
+        stats.textContent = data.stats ?? '';
+        return;
+      }
+      const [date, distance, time, steps] = parts;
+      document.getElementById('day').textContent = date;
+      stats.className = 'metrics';
+      const metric = (value, label) => {
+        const span = document.createElement('span');
+        const small = document.createElement('small');
+        span.textContent = value;
+        small.textContent = label;
+        span.append(small);
+        stats.append(span);
+      };
+      const cut = distance.lastIndexOf(' ');
+      metric(distance.slice(0, cut), distance.slice(cut + 1));
+      metric(time, ru ? 'время' : 'time');
+      metric(steps.replace(/\s+\D+$/, ''), ru ? 'шаги' : 'steps');
+    };
 
-    const drawWalk = (walk, group) => {
-      const { lines, gaps } = routeLines(walk.route);
-      const colors = routeGradient(walk.color, lines.flat().length);
-      let start = 0;
-      lines.forEach((line, i) => {
-        const shades = colors.slice(start, (start += line.length));
-        if (gaps[i]) group.addLayer(L.polyline(gaps[i], { color: shades.at(-1), weight: 2, dashArray: '6 8' }));
-        if (line.length < 2) return;
-        let from = 0;
-        shades.forEach((color, j) => {
-          if (j < shades.length - 1 && shades[j + 1] === color) return;
-          group.addLayer(L.polyline(line.slice(from, j + 2), { color, weight: 4, lineCap: 'round', lineJoin: 'round' }));
-          from = j + 1;
-        });
+    const markerSide = (finish, timestamp) => {
+      const label = finish ? finishLabel : startLabel;
+      const time = timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      const text = time ? `${label} · ${time}` : label;
+      const path = finish
+        ? 'M2 1h1.5v14H2z M4 2h3v3H4z M10 2h3v3h-3z M7 5h3v3H7z M4 8h3v3H4z M10 8h3v3h-3z'
+        : 'M3 2.4Q3 1 4.5 1.8l9 5.3q1.5.9 0 1.8l-9 5.3Q3 15 3 13.6Z';
+      const side = document.createElement('span');
+      side.className = finish ? 'finish' : 'start';
+      side.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
+      const detail = document.createElement('b');
+      detail.textContent = text;
+      detail.hidden = true;
+      side.append(detail);
+      return side;
+    };
+
+    const endpoint = (point, sides) => {
+      const badge = document.createElement('div');
+      badge.className = 'badge';
+      badge.append(...sides);
+      const marker = L.marker(point, {
+        zIndexOffset: 1000,
+        title: sides.map((side) => side.textContent).join(', '),
+        icon: L.divIcon({ iconSize: [44, 44], className: 'endpoint', html: badge }),
       });
-      if (walk.route.length > 0) {
-        group.addLayer(
-          L.circleMarker(walk.route[0], { radius: 5, weight: 2, color: walk.color, fillColor: '#fff', fillOpacity: 1 }),
-        );
+      let timer;
+      const expand = (open) => {
+        badge.classList.toggle('expanded', open);
+        sides.forEach((side) => { side.lastElementChild.hidden = !open; });
+        marker.setZIndexOffset(open ? 2000 : 1000);
+        if (open) {
+          const x = map.latLngToContainerPoint(point).x;
+          const edge = badge.offsetWidth / 2 + 6;
+          badge.style.transform = `translateX(${Math.max(edge - x, Math.min(0, map.getSize().x - edge - x))}px)`;
+        } else badge.style.transform = '';
+      };
+      marker.on('click', () => {
+        clearTimeout(timer);
+        expand(!badge.classList.contains('expanded'));
+        if (badge.classList.contains('expanded')) timer = setTimeout(() => expand(false), 3000);
+      });
+      marker.on('remove', () => clearTimeout(timer));
+      return marker;
+    };
+
+    const markEnds = (walk, layer) => {
+      const first = walk.route[0];
+      const last = walk.route[walk.route.length - 1];
+      const distance = map.project(first).distanceTo(map.project(last));
+      const start = markerSide(false, walk.startedAt);
+      const finish = markerSide(true, walk.stoppedAt);
+      if (distance < 10) {
+        layer.addLayer(endpoint(lerp(first, last, 0.5), [start, finish]));
+      } else {
+        const offset = Math.max(0, (46 / distance - 1) / 2);
+        layer.addLayer(endpoint(lerp(first, last, -offset), [start]));
+        layer.addLayer(endpoint(lerp(first, last, 1 + offset), [finish]));
+      }
+    };
+
+    const arrow = (point, angle) => {
+      const html = `<img alt="" style="transform:rotate(${angle}rad)" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABaUlEQVR4AbXBPWsTYQAA4Cd3r5SXgie9zZLNFCQgonRRxEEQB0dBhFIUXbSDIPgD/AWuLqUVXNTBj02HUgfFRdChQ0GHDOIQyGgoKnW03hfXhjxPZ26ha5oSU5ZoFk0oqLaMhziCV1jBDweQxjxT0MNbzKKD47iBAbbsUxrzTMEFXPW/iCvoYxM/tZTGPFPwC7eRKOvjOraxrYU05pmCEQa4hEPKZnENx/AOYw3SmGcqfMEznEZXtRNYwha+qZHGPFNjhHWMcQ5B2WEsoYtN7ChIY55psIv3eIFFzKt2ChfxGH/skcY808IQa9jFWaTKjuIDvtojMWVBO32sYVG9T9hQEDRLcB8PMKPeKu5hR0FQr4d1nFHvO27ijRpBtWU8QlTvCe5ipEFQ1sMqgmpD3MJrLQRlJxFUe44VDLUUlH3GbwT/jHAHT+1TGvNMwQgDnMcMXuIyPjqAztxCV4OIsQkkmo1NKDFlfwEOlEAXtmwfvgAAAABJRU5ErkJggg=="/>`;
+      return L.marker(point, {
+        keyboard: false,
+        interactive: false,
+        zIndexOffset: -1000,
+        icon: L.divIcon({ html, className: 'direction', iconSize: [8, 8] }),
+      });
+    };
+
+    const markDirections = (line, layer, occupied, bounds) => {
+      const points = line.map((point) => map.project(point));
+      const lengths = points.map((p, i) => i ? p.distanceTo(points[i - 1]) : 0);
+      const total = lengths.reduce((sum, length) => sum + length, 0);
+      if (total < 40) return;
+      const spacing = total / Math.max(1, Math.round(total / 64));
+      let next = spacing / 2;
+      let walked = 0;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        const length = lengths[i];
+        while (length > 0 && next <= walked + length) {
+          const position = lerp(line[i - 1], line[i], (next - walked) / length);
+          next += spacing;
+          if (!bounds.contains(position)) continue;
+          const point = map.project(position);
+          if (occupied.some((other) => other.distanceTo(point) < Math.min(30, total * 0.45))) continue;
+          occupied.push(point);
+          layer.addLayer(arrow(position, Math.atan2(b.y - a.y, b.x - a.x)));
+        }
+        walked += length;
       }
     };
 
     const show = (data) => {
-      if (data.name) card.firstElementChild.textContent = document.title = data.name;
-      stats.textContent = data.stats;
-      const walks = data.walks ?? [data];
-      const lines = L.featureGroup().addTo(map);
-      walks.forEach((walk) => drawWalk(walk, lines));
-      (data.places ?? []).forEach((place) => lines.addLayer(placeMarker(place)));
-      map.fitBounds(lines.getBounds(), { paddingTopLeft: [40, card.offsetHeight + 40], paddingBottomRight: [40, 40] });
-      walks.forEach((walk) => walk.photos.forEach(addPhoto));
+      if (data.name) document.querySelector('h1').textContent = document.title = data.name;
+      showStats(data);
+      const walks = (data.walks ?? [data]).filter((walk) => walk.route.length);
+      if (!walks.length) return notFound();
+      const bounds = L.latLngBounds([]);
+      const paths = [];
+      const obstacles = [];
+      walks.forEach((walk) => {
+        const { route } = walk;
+        route.forEach((point) => bounds.extend(point));
+        const color = walks.length === 1 ? '#d4f451' : walk.color;
+        const lines = routeLines(route, new Set(walk.breaks)).filter((line) => line.length > 1);
+        if (lines.length) {
+          L.polyline(lines, { interactive: false, weight: 13, color: '#12261d' }).addTo(map);
+          L.polyline(lines, { interactive: false, weight: 10, color }).addTo(map);
+          paths.push(...lines);
+        }
+        obstacles.push(route[0], route[route.length - 1]);
+        (walk.photos ?? []).forEach((photo) => {
+          addPhoto(photo);
+          obstacles.push([photo.lat, photo.lng]);
+        });
+      });
+      (data.places ?? []).forEach((place) => placeMarker(place).addTo(map));
+
+      const markers = L.layerGroup().addTo(map);
+      const drawEnds = () => {
+        markers.clearLayers();
+        walks.forEach((walk) => markEnds(walk, markers));
+      };
+      const directions = L.layerGroup().addTo(map);
+      const redraw = () => {
+        directions.clearLayers();
+        const occupied = obstacles.map((point) => map.project(point));
+        const view = map.getBounds().pad(0.1);
+        paths.forEach((line) => markDirections(line, directions, occupied, view));
+      };
+      const fitRoute = () => {
+        const top = fit.getBoundingClientRect().bottom;
+        map.fitBounds(bounds, {
+          paddingTopLeft: [42, top + 24],
+          paddingBottomRight: [42, map.getSize().y - card.getBoundingClientRect().top + 40],
+          animate: false,
+          maxZoom: 18,
+        });
+      };
+      fit.hidden = false;
+      fit.onclick = fitRoute;
+      fitRoute();
+      drawEnds();
+      redraw();
+      map.on('zoomend', drawEnds);
+      map.on('moveend', redraw);
+      map.on('resize', fitRoute);
     };
 
     if (!/^[0-9a-f-]{36}\/[0-9a-f]{32}$/.test(folder)) notFound();
