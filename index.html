@@ -314,9 +314,11 @@
         : 'M3 2.4Q3 1 4.5 1.8l9 5.3q1.5.9 0 1.8l-9 5.3Q3 15 3 13.6Z';
       const side = document.createElement('span');
       side.className = finish ? 'finish' : 'start';
+      side.setAttribute('role', 'img');
+      side.setAttribute('aria-label', text);
       side.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
       const detail = document.createElement('b');
-      detail.textContent = text;
+      detail.textContent = time;
       detail.hidden = true;
       side.append(detail);
       return side;
@@ -328,13 +330,13 @@
       badge.append(...sides);
       const marker = L.marker(point, {
         zIndexOffset: 1000,
-        title: sides.map((side) => side.textContent).join(', '),
         icon: L.divIcon({ iconSize: [44, 44], className: 'endpoint', html: badge }),
       });
+      if (!badge.textContent) return marker;
       let timer;
       const expand = (open) => {
         badge.classList.toggle('expanded', open);
-        sides.forEach((side) => { side.lastElementChild.hidden = !open; });
+        sides.forEach((side) => { side.lastElementChild.hidden = !open || !side.textContent; });
         marker.setZIndexOffset(open ? 2000 : 1000);
         if (open) {
           const x = map.latLngToContainerPoint(point).x;
